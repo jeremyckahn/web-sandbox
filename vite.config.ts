@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Connect, type Plugin } from 'vite';
 
 const ISOLATION_HEADERS = {
@@ -34,6 +34,11 @@ function offline(): Plugin {
         if (!existsSync(manifest)) this.warn('public/vm is empty. Run "npm run build:vm" first.');
         const hash = createHash('sha256').update(existsSync(manifest) ? readFileSync(manifest) : '');
         const files = ['./', 'vm/manifest.json'];
+        const icons = readdirSync('public/icons').map((name) => `icons/${name}`);
+        for (const name of ['manifest.webmanifest', ...icons]) {
+          hash.update(name).update(readFileSync(`public/${name}`));
+          files.push(name);
+        }
         for (const [name, item] of Object.entries(bundle)) {
           hash.update(name).update(item.type === 'chunk' ? item.code : item.source);
           if (name !== 'index.html') files.push(name);

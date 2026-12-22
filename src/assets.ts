@@ -23,12 +23,36 @@ export interface VmAssets extends Omit<Manifest, 'disk' | 'state'> {
 
 const BASE = `${import.meta.env.BASE_URL}vm/`;
 
+const LAST_MANIFEST = 'vm-manifest';
+
 export async function loadVmAssets(onProgress: (fraction: number) => void): Promise<VmAssets> {
+  const manifest = await fetchManifest();
+  try {
+    const assets = await loadFiles(manifest, onProgress);
+    localStorage.setItem(LAST_MANIFEST, JSON.stringify(manifest));
+    return assets;
+  } catch (error) {
+    // The app can update itself and then find no connection to get the image it
+    // came with. The previous image is still here in that case, so use it.
+    const last = localStorage.getItem(LAST_MANIFEST);
+    if (!last || last === JSON.stringify(manifest)) throw error;
+    console.warn('Using the previous VM image:', error);
+    return loadFiles(JSON.parse(last), onProgress);
+  }
+}
+
+async function fetchManifest(): Promise<Manifest> {
   const response = await fetch(`${BASE}manifest.json`);
   if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
     throw new Error('The VM image is missing. Build it with "npm run build:vm".');
   }
-  const manifest: Manifest = await response.json();
+  return response.json();
+}
+
+async function loadFiles(
+  manifest: Manifest,
+  onProgress: (fraction: number) => void,
+): Promise<VmAssets> {
   const root = await navigator.storage.getDirectory();
   const directory = await root.getDirectoryHandle('vm', { create: true });
 

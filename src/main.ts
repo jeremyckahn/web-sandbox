@@ -177,6 +177,9 @@ async function start() {
       throw new Error('This page needs a current browser and an https:// or localhost address.');
     }
     await registerServiceWorker();
+    // Someone who installed the app expects it to keep working offline, so ask
+    // the browser not to clear its files when space runs low.
+    if (matchMedia('(display-mode: standalone)').matches) void navigator.storage.persist?.();
     const assets = await loadVmAssets((fraction) => {
       message.textContent = `Getting the Linux image: ${Math.floor(fraction * 100)}%`;
     });
