@@ -24,6 +24,31 @@ export type FromVm =
 const post = (message: FromVm) => self.postMessage(message);
 let vm: any;
 
+// v86 drops console input and resizes when the guest has no free buffer for
+// them, which happens when you paste or type while it is busy. So they wait
+// here until there is one.
+const INPUT_QUEUE = 0;
+const CONTROL_QUEUE = 2;
+const MAX_INPUT = 1024;
+let input: number[] = [];
+let size: [cols: number, rows: number] | undefined;
+let retry: ReturnType<typeof setTimeout> | undefined;
+
+const hasRoom = (queue: number): boolean =>
+  vm.v86.cpu.devices.virtio_console.virtio.queues[queue].has_request();
+
+function flush() {
+  clearTimeout(retry);
+  while (input.length && hasRoom(INPUT_QUEUE)) {
+    vm.bus.send('virtio-console0-input-bytes', Uint8Array.from(input.splice(0, MAX_INPUT)));
+  }
+  if (size && hasRoom(CONTROL_QUEUE)) {
+    vm.bus.send('virtio-console0-resize', size);
+    size = undefined;
+  }
+  if (input.length || size) retry = setTimeout(flush, 5);
+}
+
 function boot({ wasm, disk, state }: BootMessage) {
   vm = new V86({
     ...machine,
@@ -57,11 +82,13 @@ self.onmessage = ({ data: message }: MessageEvent<ToVm>) => {
     case 'boot':
       return boot(message);
     case 'terminal':
-      return vm.bus.send('virtio-console0-input-bytes', message.data);
+      for (const byte of message.data) input.push(byte);
+      return flush();
     case 'serial':
       return vm.serial_send_bytes(1, message.data);
     case 'resize':
-      return vm.bus.send('virtio-console0-resize', [message.cols, message.rows]);
+      size = [message.cols, message.rows];
+      return flush();
   }
 };
 
