@@ -17,6 +17,9 @@ const TYPES = {
   ".css": "text/css",
   ".json": "application/json",
   ".wasm": "application/wasm",
+  ".webmanifest": "application/manifest+json",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
 };
 
 /** Serves dist as GitHub Pages does: under a subpath, without isolation headers. */
@@ -119,10 +122,33 @@ test("destroys a sandbox and its worker when closed", async () => {
   await shows("FOUND-mine");
 });
 
+test("can be installed", async () => {
+  const devtools = await context.newCDPSession(page);
+  const { errors, data } = await devtools.send("Page.getAppManifest");
+  assert.deepEqual(errors, []);
+  assert.equal(JSON.parse(data).display, "standalone");
+  const { installabilityErrors } = await devtools.send("Page.getInstallabilityErrors");
+  // Playwright's contexts are incognito, where nothing can be installed.
+  assert.deepEqual(installabilityErrors.map(({ errorId }) => errorId).filter((id) => id !== "in-incognito"), []);
+});
+
 test("works offline after the first visit", async () => {
   stopServer();
   await context.setOffline(true);
   await page.reload();
   await page.locator(".sandbox[data-ready]").waitFor({ timeout: 60_000 });
   assert.equal(await page.evaluate(() => crossOriginIsolated), true);
+});
+
+test("falls back to the previous VM image when an update can't be downloaded", async () => {
+  await page.evaluate(async () => {
+    const [name] = await caches.keys();
+    const cache = await caches.open(name);
+    const url = new URL("vm/manifest.json", location.href);
+    const manifest = await (await cache.match(url)).json();
+    manifest.disk.hash = manifest.state.hash = "newer";
+    await cache.put(url, Response.json(manifest));
+  });
+  await page.reload();
+  await page.locator(".sandbox[data-ready]").waitFor({ timeout: 60_000 });
 });

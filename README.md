@@ -30,6 +30,8 @@ The first time, the page asks before it downloads a model (3.3 GB from Hugging F
 You can also pick Gemma 4 E4B, another GGUF address, or a GGUF file you already have.
 After that the page works without a connection.
 
+You can also install it as an app, from the install icon in Chrome's or Edge's address bar, or with "Add to Dock" in Safari.
+
 As root on x86-64 Linux you can skip Docker with `npm run build:vm -- --native`. It needs `curl`, `npm` and `mkfs.ext4`.
 `npm run build:vm -- --snapshot` keeps the disk image and only retakes the snapshot.
 
