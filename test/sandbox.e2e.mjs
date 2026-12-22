@@ -1,28 +1,54 @@
 // Drives the built app in Chromium: npm run build && npm run test:e2e
 // Needs no model. Set CHROMIUM to use a particular browser binary.
 import assert from "node:assert/strict";
+import { createReadStream, existsSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname } from "node:path";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright-core";
-import { preview } from "vite";
 
-let server, browser, context, page;
+const PORT = 4179;
+const ORIGIN = `http://localhost:${PORT}`;
+const SITE = `${ORIGIN}/web-sandbox/`;
+const TYPES = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".wasm": "application/wasm",
+};
+
+/** Serves dist as GitHub Pages does: under a subpath, without isolation headers. */
+const pages = createServer((request, response) => {
+  const path = new URL(request.url, ORIGIN).pathname.replace(/\/$/, "/index.html");
+  const file = path.replace(/^\/web-sandbox\//, "dist/");
+  if (file === path || file.includes("..") || !existsSync(file)) return response.writeHead(404).end();
+  response.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+  createReadStream(file).pipe(response);
+});
+
+let browser, context, page;
 const requests = [];
 
 before(async () => {
-  server = await preview({ preview: { port: 4179 }, logLevel: "error" });
+  await new Promise((resolve) => pages.listen(PORT, resolve));
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
   context = await browser.newContext({ viewport: { width: 1100, height: 700 }, permissions: [] });
   context.on("request", (request) => requests.push(request.url()));
   page = await context.newPage();
   page.on("pageerror", (error) => console.log("page error:", error.message));
-  await page.goto("http://localhost:4179/");
+  await page.goto(SITE);
 });
 
 after(async () => {
   await browser?.close();
-  await server?.close();
+  stopServer();
 });
 
+const stopServer = () => {
+  pages.close();
+  pages.closeAllConnections();
+};
 const terminal = () => page.locator(".sandbox:not([hidden])");
 const rows = () => terminal().locator(".xterm-rows").innerText();
 const shows = (text, timeout = 30_000) =>
@@ -46,9 +72,10 @@ const toShell = async () => {
 test("starts with Pi on screen, and asks before downloading a model", async () => {
   await page.locator("dialog[open]").waitFor({ timeout: 120_000 });
   assert.match(await page.locator("#consent").innerText(), /download 3\.3 GB from huggingface\.co/);
+  assert.equal(await page.evaluate(() => crossOriginIsolated), true);
   await page.locator("#cancel").click();
   assert.match(await rows(), /workspace/);
-  assert.deepEqual(requests.filter((url) => !url.startsWith("http://localhost:4179/") && /^http/.test(url)), []);
+  assert.deepEqual(requests.filter((url) => !url.startsWith(SITE) && /^http/.test(url)), []);
 });
 
 test("has a corrected clock, a loopback-only network, and working tools", async () => {
@@ -78,8 +105,7 @@ test("destroys a sandbox and its worker when closed", async () => {
 });
 
 test("works offline after the first visit", async () => {
-  await server.close();
-  server = undefined;
+  stopServer();
   await context.setOffline(true);
   await page.reload();
   await page.locator(".sandbox[data-ready]").waitFor({ timeout: 60_000 });

@@ -1,7 +1,10 @@
 // Keeps the app available offline and adds the headers it needs on hosts that
 // don't send them. vite.config.ts fills in the two constants and writes the
 // result to dist/sw.js.
-const VERSION = '__VERSION__';
+// Other sites can share this origin, as projects on GitHub Pages do, so only
+// touch caches with this prefix.
+const PREFIX = 'web-sandbox-';
+const VERSION = `${PREFIX}__VERSION__`;
 const FILES = __FILES__;
 const ISOLATION_HEADERS = __HEADERS__;
 const VM_WORKER_CSP = __VM_WORKER_CSP__;
@@ -18,7 +21,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      for (const name of await caches.keys()) if (name !== VERSION) await caches.delete(name);
+      for (const name of await caches.keys()) {
+        if (name.startsWith(PREFIX) && name !== VERSION) await caches.delete(name);
+      }
       await self.clients.claim();
     })(),
   );

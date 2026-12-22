@@ -62,6 +62,12 @@ Sandboxes are never saved: closing a tab or reloading the page loses their files
 The model needs threads, so the page must be cross-origin isolated. The service worker adds the headers for hosts that can't,
 at the cost of one automatic reload on the first visit.
 
+### GitHub Pages
+
+`.github/workflows/pages.yml` builds and tests every pull request, and deploys `main` to GitHub Pages.
+Turn it on once under Settings > Pages by setting the source to "GitHub Actions".
+The VM image is cached between runs and rebuilt only when something it is made from changes.
+
 ## Limits
 
 - The VM is roughly 100 times slower than your computer at starting programs. Small scripts are fine, builds are not.
