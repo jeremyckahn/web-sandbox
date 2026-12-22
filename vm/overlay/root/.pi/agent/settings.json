@@ -1,0 +1,13 @@
+{
+  "defaultProvider": "browser",
+  "defaultModel": "local",
+  "defaultThinkingLevel": "off",
+  "defaultProjectTrust": "always",
+  "quietStartup": "header",
+  "tuiMode": "regular",
+  "theme": "dark",
+  "cacheWarming": "off",
+  "httpIdleTimeoutMs": 0,
+  "extensions": ["-builtin:mcp", "-builtin:llama.cpp", "-builtin:codemode", "-builtin:tool-search"],
+  "compaction": { "reserveTokens": 4096, "keepRecentTokens": 6000 }
+}

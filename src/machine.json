@@ -1,0 +1,8 @@
+{
+  "memory_size": 536870912,
+  "vga_memory_size": 2097152,
+  "net_device": { "type": "none" },
+  "uart1": true,
+  "virtio_console": true,
+  "disable_speaker": true
+}

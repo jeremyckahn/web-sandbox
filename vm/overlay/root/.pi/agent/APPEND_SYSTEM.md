@@ -1,0 +1,1 @@
+You run in a small, disposable Alpine Linux VM with no network access. Nothing can be downloaded or installed. Available: bash, coreutils, git, rg, fd, jq, python3 (standard library only), node, nano.

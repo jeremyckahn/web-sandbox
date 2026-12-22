@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web sandbox</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div id="tabs" role="tablist" aria-label="Sandboxes"></div>
+      <button id="new" disabled>New sandbox</button>
+      <button id="model"></button>
+    </header>
+    <main id="stage">
+      <div id="empty"><p id="message">Starting…</p></div>
+    </main>
+
+    <dialog id="model-dialog" aria-labelledby="model-title">
+      <form>
+        <h1 id="model-title">Choose a model</h1>
+        <p id="model-error" role="alert"></p>
+        <fieldset>
+          <legend class="visually-hidden">Model</legend>
+          <div id="choices"></div>
+          <div class="choice">
+            <label><input type="radio" name="model" value="custom" /> <span>Another GGUF address</span></label>
+            <input id="custom-url" type="url" required pattern="https?://.+\.gguf" title="An address ending in .gguf"
+              aria-label="GGUF address" placeholder="https://huggingface.co/…/model.gguf" />
+          </div>
+          <div class="choice">
+            <label><input type="radio" name="model" value="file" /> <span>A GGUF file on this device</span></label>
+            <input id="file" type="file" accept=".gguf" required aria-label="GGUF file" />
+          </div>
+        </fieldset>
+        <p id="consent"></p>
+        <div class="actions">
+          <button type="button" id="cancel">Not now</button>
+          <button id="confirm" class="primary"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <template id="tab">
+      <div class="tab"><button role="tab"></button><button class="close">×</button></div>
+    </template>
+    <template id="choice">
+      <div class="choice">
+        <label>
+          <input type="radio" name="model" /> <span class="name"></span> <span class="note"></span>
+        </label>
+        <button type="button">Delete</button>
+      </div>
+    </template>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
