@@ -1,0 +1,3 @@
+::sysinit:/etc/rcS
+::respawn:/opt/bridge.py
+hvc0::respawn:/usr/local/bin/session

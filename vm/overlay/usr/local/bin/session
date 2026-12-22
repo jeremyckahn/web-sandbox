@@ -1,0 +1,10 @@
+#!/bin/bash
+# What runs on the terminal: Pi first, then a shell once Pi exits.
+export HOME=/root USER=root SHELL=/bin/bash LANG=C.UTF-8
+export TERM=xterm-256color COLORTERM=truecolor PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+export PI_OFFLINE=1 PI_HYPERLINKS=0 PI_IMAGE_PROTOCOL=none PI_TUI_ESC_TIMEOUT=100
+export EDITOR=nano PS1='\[\e[32m\]sandbox\[\e[0m\]:\w\$ '
+cd /workspace
+pi
+echo 'Pi exited. This is a plain shell; run "pi" to start it again.'
+exec bash --norc
